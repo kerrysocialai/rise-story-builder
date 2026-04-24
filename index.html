@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Story Builder — Your Rise Team</title>
+<script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>*{box-sizing:border-box;margin:0;padding:0}body{background:#F9F8F6}</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const {useState}=React;
+const C={white:"#FFFFFF",bg:"#F9F8F6",accent:"#2D8C6E",accentLight:"#E8F5F1",accentMid:"#A8D5C5",charcoal:"#1A1A1A",mid:"#5A5A5A",muted:"#9A9A9A",border:"#E5E5E3",personal:"#7B5EA7",personalLight:"#F3EEF9",business:"#2D8C6E",businessLight:"#E8F5F1"};
+const DAYS=["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];
+const WEEKLY={Monday:{type:"Growth",color:"#2D8C6E",light:"#E8F5F1"},Tuesday:{type:"Trust",color:"#B5846A",light:"#F5EDE9"},Wednesday:{type:"Growth",color:"#2D8C6E",light:"#E8F5F1"},Thursday:{type:"Offer",color:"#7B5EA7",light:"#F3EEF9"},Friday:{type:"Growth",color:"#2D8C6E",light:"#E8F5F1"},Saturday:{type:"You Content",color:"#C0392B",light:"#FDEDEC"},Sunday:{type:"Rest",color:"#9A9A9A",light:"#F5F5F3"}};
+const CTA_TYPES=[{id:"freebie",icon:"🎁",label:"Freebie"},{id:"audit",icon:"🔍",label:"Audit"},{id:"conversation",icon:"💬",label:"Conversation Starter"},{id:"follow",icon:"👤",label:"Follow Promise"}];
+const KEY="rise_brand_dna";
+function loadDna(){try{const r=localStorage.getItem(KEY);return r?JSON.parse(r):null}catch{return null}}
+async function callClaude(prompt){const r=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({model:"claude-sonnet-4-20250514",max_tokens:2000,messages:[{role:"user",content:prompt}]})});const d=await r.json();return d.content?.map(c=>c.text||"").join("")||"";}
+function Btn({children,onClick,disabled,outline,small,color}){return <button onClick={onClick} disabled={disabled} style={{fontFamily:"'DM Sans',sans-serif",fontSize:small?"0.7rem":"0.78rem",fontWeight:500,padding:small?"0.45rem 0.9rem":"0.72rem 1.35rem",background:outline?C.white:disabled?"#C8C8C6":(color||C.accent),color:outline?C.mid:C.white,border:outline?"1.5px solid #D5D5D3":"none",borderRadius:10,cursor:disabled?"default":"pointer",display:"inline-flex",alignItems:"center",gap:"0.3rem"}}>{children}</button>}
+function StorySlide({type,label,content,onCopy}){const isP=type==="personal",col=isP?C.personal:C.business,light=isP?C.personalLight:C.businessLight;return <div style={{background:C.white,borderRadius:14,border:`1px solid ${C.border}`,overflow:"hidden",marginBottom:"0.85rem"}}><div style={{background:light,borderBottom:`1px solid ${col}20`,padding:"0.75rem 1.1rem",display:"flex",justifyContent:"space-between",alignItems:"center"}}><div style={{display:"flex",alignItems:"center",gap:"0.5rem"}}><div style={{width:8,height:8,borderRadius:"50%",background:col}}/><span style={{fontFamily:"'DM Sans',sans-serif",fontSize:"0.62rem",fontWeight:600,color:col,letterSpacing:"0.12em"}}>{label}</span></div><button onClick={onCopy} style={{background:"none",border:"none",fontFamily:"'DM Sans',sans-serif",fontSize:"0.65rem",color:C.muted,cursor:"pointer"}}>⎘ Copy</button></div><div style={{padding:"1rem 1.1rem"}}>{content?<p style={{fontFamily:"'DM Sans',sans-serif",fontSize:"0.8rem",color:C.charcoal,lineHeight:1.75,whiteSpace:"pre-wrap"}}>{content}</p>:<p style={{fontFamily:"'DM Sans',sans-serif",fontSize:"0.78rem",color:C.muted,fontStyle:"italic"}}>Not yet generated</p>}</div></div>;}
+function WeeklyCard({day,plan,stories,onGenerate}){const[open,setOpen]=useState(false);const has=stories?.personal||stories?.business;return <div style={{background:C.white,borderRadius:12,border:`1px solid ${C.border}`,marginBottom:"0.65rem",overflow:"hidden"}}><div onClick={()=>setOpen(o=>!o)} style={{padding:"0.9rem 1.1rem",cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"space-between"}}><div style={{display:"flex",alignItems:"center",gap:"0.75rem"}}><div style={{width:10,height:10,borderRadius:"50%",background:plan.color,flexShrink:0}}/><div><p style={{fontFamily:"'DM Sans',sans-serif",fontSize:"0.82rem",fontWeight:600,color:C.charcoal}}>{day}</p><span style={{display:"inline-block",background:plan.light,borderRadius:20,padding:"0.1rem 0.55rem",fontFamily:"'DM Sans',sans-serif",fontSize:"0.6rem",fontWeight:600,color:plan.color,letterSpacing:"0.08em"}}>{plan.type}</span></div></div><div style={{display:"flex",alignItems:"center",gap:"0.6rem"}}>{has&&<span style={{fontFamily:"'DM Sans',sans-serif",fontSize:"0.62rem",color:C.accent,fontWeight:500}}>✓ Generated</span>}<span style={{color:C.muted,fontSize:"0.8rem"}}>{open?"∧":"∨"}</span></div></div>{open&&<div style={{borderTop:`1px solid ${C.border}`,padding:"1rem 1.1rem"}}><p style={{fontFamily:"'DM Sans',sans-serif",fontSize:"0.7rem",color:C.mid,marginBottom:"0.85rem",lineHeight:1.5}}>2 stories: one personal and one {plan.type.toLowerCase()} focused.</p>{has?<><StorySlide type="personal" label="PERSONAL STORY" content={stories.personal} onCopy={()=>navigator.clipboard?.writeText(stories.personal)}/>{stories.business&&<StorySlide type="business" label={`${plan.type.toUpperCase()} STORY`} content={stories.business} onCopy={()=>navigator.clipboard?.writeText(stories.business)}/>}<Btn small outline onClick={()=>onGenerate(day)}>↺ Regenerate</Btn></>:<Btn small onClick={()=>onGenerate(day)} color={plan.color}>✦ Generate {day} stories</Btn>}</div>}</div>;}
+function App(){
+const dna=loadDna();
+const[tab,setTab]=useState("daily");
+const[loading,setLoading]=useState(false);
+const[loadingMsg,setLoadingMsg]=useState("");
+const[day,setDay]=useState("Monday");
+const[ctaType,setCtaType]=useState("freebie");
+const[ctaKeyword,setCtaKeyword]=useState("");
+const[ctaAuditWhat,setCtaAuditWhat]=useState("");
+const[ctaConvo,setCtaConvo]=useState("");
+const[personalPrompt,setPersonalPrompt]=useState("");
+const[businessTopic,setBusinessTopic]=useState("");
+const[dailyStories,setDailyStories]=useState({personal:"",business:""});
+const[weeklyStories,setWeeklyStories]=useState({});
+const dnaText=dna?`Positioning:${dna.positioning||""}\nIdeal Client:${dna.avatar?.who||""}\nStruggles:${dna.avatar?.struggles||""}\nDesires:${dna.avatar?.desires||""}\nBrand Tone:${dna.voice?.tone||""}\nAvoid:${dna.voice?.avoid||""}`:""
+const ctaLine=()=>{if(ctaType==="freebie")return `End with CTA: tell them to reply ${ctaKeyword||"a keyword"} to receive a free resource.`;if(ctaType==="audit")return `End with CTA: tell them to reply ${ctaKeyword||"AUDIT"} and you will personally look at their ${ctaAuditWhat||"account"}.`;if(ctaType==="conversation")return `End with this conversation starter: "${ctaConvo||"Drop a GIF that describes how you feel about showing up online right now."}"`;return "End by promising specific upcoming value and give them a reason to follow.";};
+const buildPrompt=(dayName,contentType)=>`You are writing Instagram Stories for a visibility coaching business for women over 40.\n\nBRAND DNA:\n${dnaText}\n\nDAY:${dayName}\nCONTENT TYPE:${contentType}\nCTA:${ctaLine()}\n${personalPrompt?`PERSONAL PROMPT:${personalPrompt}`:""}\n${businessTopic?`BUSINESS TOPIC:${businessTopic}`:""}\n\nWrite TWO story sequences of 3-5 slides each.\n\nPERSONAL STORY\n[slide 1]\n---\n[slide 2]\n---\n[slide 3]\n---\n[CTA slide]\n\n${contentType.toUpperCase()} STORY\n[slide 1]\n---\n[slide 2]\n---\n[slide 3]\n---\n[CTA slide]\n\nEach slide 1-3 sentences max. No dashes, use ellipses or commas. Warm, direct, real.`;
+const generateDaily=async()=>{setLoading(true);setLoadingMsg("Writing your stories...");const ct=WEEKLY[day]?.type||"Growth";try{const raw=await callClaude(buildPrompt(day,ct));const pm=raw.match(/PERSONAL STORY\n([\s\S]+?)(?=\n[A-Z\s]+STORY\n|$)/i);const bm=raw.match(/(?:GROWTH|TRUST|OFFER|YOU CONTENT|NURTURE)[^\n]*STORY\n([\s\S]+?)$/i);setDailyStories({personal:pm?pm[1].trim():raw,business:bm?bm[1].trim():""});}catch{setDailyStories({personal:"Generation failed, please try again.",business:""});}setLoading(false);};
+const generateWeeklyDay=async(dayName)=>{setLoading(true);setLoadingMsg(`Writing ${dayName} stories...`);const ct=WEEKLY[dayName]?.type||"Growth";try{const raw=await callClaude(buildPrompt(dayName,ct));const pm=raw.match(/PERSONAL STORY\n([\s\S]+?)(?=\n[A-Z\s]+STORY\n|$)/i);const bm=raw.match(/(?:GROWTH|TRUST|OFFER|YOU CONTENT|NURTURE)[^\n]*STORY\n([\s\S]+?)$/i);setWeeklyStories(prev=>({...prev,[dayName]:{personal:pm?pm[1].trim():raw,business:bm?bm[1].trim():""}}));}catch{}setLoading(false);};
+const generateFullWeek=async()=>{for(const d of DAYS.slice(0,6))await generateWeeklyDay(d);};
+if(loading)return <div style={{minHeight:"100vh",background:C.bg,display:"flex",alignItems:"center",justifyContent:"center",flexDirection:"column",gap:"1rem"}}><style>{"@keyframes spin{to{transform:rotate(360deg)}}@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.4}}"}</style><div style={{width:36,height:36,border:`3px solid ${C.accentMid}`,borderTopColor:C.accent,borderRadius:"50%",animation:"spin 0.8s linear infinite"}}/><p style={{fontFamily:"'DM Sans',sans-serif",fontSize:"0.82rem",color:C.mid,animation:"pulse 2s infinite"}}>{loadingMsg}</p></div>;
+return <div style={{minHeight:"100vh",background:C.bg}}>
+<style>{"@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}.fade{animation:fadeUp 0.3s ease forwards}"}</style>
+<div style={{background:C.white,borderBottom:"1px solid #ECEAE8",padding:"1.5rem 1.25rem 1rem"}}>
+<p style={{fontFamily:"'DM Sans',sans-serif",fontSize:"0.6rem",letterSpacing:"0.2em",color:C.accent,fontWeight:600,marginBottom:"0.3rem"}}>YOUR RISE TEAM</p>
+<h1 style={{fontFamily:"'Instrument Serif',serif",fontSize:"2rem",fontWeight:400,color:C.charcoal,lineHeight:1.1,marginBottom:"0.4rem"}}>Story <em style={{fontStyle:"italic"}}>Builder</em></h1>
+<p style={{fontFamily:"'DM Sans',sans-serif",fontSize:"0.76rem",color:C.mid,lineHeight:1.5}}>Two stories a day, one personal, one business. Written in your voice and ready to post.</p>
+{dna&&<div style={{marginTop:"0.75rem",display:"inline-flex",alignItems:"center",gap:"0.4rem",background:C.accentLight,borderRadius:8,padding:"0.35rem 0.75rem"}}><span style={{color:C.accent,fontSize:"0.7rem"}}>✓</span><span style={{fontFamily:"'DM Sans',sans-serif",fontSize:"0.63rem",color:C.accent,fontWeight:500}}>Brand DNA loaded</span></div>}
+</div>
+<div style={{background:C.white,borderBottom:"1px solid #ECEAE8",padding:"0 1.25rem",display:"flex",gap:"1.5rem"}}>
+{[["daily","Daily Generator"],["weekly","Weekly Planner"]].map(([id,label])=><button key={id} onClick={()=>setTab(id)} style={{background:"none",border:"none",borderBottom:tab===id?`2px solid ${C.accent}`:"2px solid transparent",padding:"0.7rem 0",fontFamily:"'DM Sans',sans-serif",fontSize:"0.78rem",fontWeight:tab===id?500:400,color:tab===id?C.accent:C.mid,cursor:"pointer"}}>{label}</button>)}
+</div>
+<div style={{maxWidth:640,margin:"0 auto",padding:"1.75rem 1.25rem 5rem"}}>
+{tab==="daily"&&<div className="fade">
+<div style={{background:C.white,borderRadius:14,border:`1px solid ${C.border}`,padding:"1.25rem 1.5rem",marginBottom:"1rem"}}>
+<p style={{fontFamily:"'DM Sans',sans-serif",fontSize:"0.62rem",fontWeight:600,color:C.accent,letterSpacing:"0.12em",marginBottom:"0.75rem"}}>WHAT DAY ARE YOU POSTING FOR?</p>
+<div style={{display:"flex",flexWrap:"wrap",gap:"0.4rem"}}>
+{DAYS.map(d=>{const p=WEEKLY[d];return <button key={d} onClick={()=>setDay(d)} style={{padding:"0.4rem 0.85rem",borderRadius:20,border:`1.5px solid ${day===d?p?.color:C.border}`,background:day===d?p?.light:C.white,fontFamily:"'DM Sans',sans-serif",fontSize:"0.7rem",fontWeight:day===d?600:400,color:day===d?p?.color:C.mid,cursor:"pointer"}}>{d}{p&&<span style={{marginLeft:"0.3rem",opacity:0.7,fontSize:"0.6rem"}}>· {p.type}</span>}</button>;})}
+</div></div>
+<div style={{background:C.white,borderRadius:14,border:`1px solid ${C.border}`,padding:"1.25rem 1.5rem",marginBottom:"1rem"}}>
+<p style={{fontFamily:"'DM Sans',sans-serif",fontSize:"0.62rem",fontWeight:600,color:C.personal,letterSpacing:"0.12em",marginBottom:"0.5rem"}}>PERSONAL STORY — optional</p>
+<p style={{fontFamily:"'DM Sans',sans-serif",fontSize:"0.72rem",color:C.mid,marginBottom:"0.75rem",lineHeight:1.5}}>Something from your life to build around. Leave blank and the AI will pick something relevant.</p>
+<input value={personalPrompt} onChange={e=>setPersonalPrompt(e.target.value)} placeholder="e.g. My dog interrupted my Zoom call this morning..." style={{width:"100%",padding:"0.65rem 0.85rem",border:"1.5px solid #E5E5E3",borderRadius:8,fontFamily:"'DM Sans',sans-serif",fontSize:"0.78rem",background:C.bg,color:C.charcoal}}/>
+</div>
+<div style={{background:C.white,borderRadius:14,border:`1px solid ${C.border}`,padding:"1.25rem 1.5rem",marginBottom:"1rem"}}>
+<p style={{fontFamily:"'DM Sans',sans-serif",fontSize:"0.62rem",fontWeight:600,color:C.business,letterSpacing:"0.12em",marginBottom:"0.5rem"}}>BUSINESS STORY — optional topic</p>
+<input value={businessTopic} onChange={e=>setBusinessTopic(e.target.value)} placeholder="e.g. Why consistency alone will not make you visible..." style={{width:"100%",padding:"0.65rem 0.85rem",border:"1.5px solid #E5E5E3",borderRadius:8,fontFamily:"'DM Sans',sans-serif",fontSize:"0.78rem",background:C.bg,color:C.charcoal}}/>
+</div>
+<div style={{background:C.white,borderRadius:14,border:`1px solid ${C.border}`,padding:"1.25rem 1.5rem",marginBottom:"1.25rem"}}>
+<p style={{fontFamily:"'DM Sans',sans-serif",fontSize:"0.62rem",fontWeight:600,color:C.accent,letterSpacing:"0.12em",marginBottom:"0.75rem"}}>CHOOSE YOUR CTA</p>
+<div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"0.5rem",marginBottom:"1rem"}}>
+{CTA_TYPES.map(ct=><button key={ct.id} onClick={()=>setCtaType(ct.id)} style={{padding:"0.65rem 0.75rem",border:`1.5px solid ${ctaType===ct.id?C.accent:C.border}`,borderRadius:10,background:ctaType===ct.id?C.accentLight:C.white,fontFamily:"'DM Sans',sans-serif",fontSize:"0.7rem",fontWeight:ctaType===ct.id?600:400,color:ctaType===ct.id?C.accent:C.mid,cursor:"pointer",textAlign:"left"}}><span style={{marginRight:"0.35rem"}}>{ct.icon}</span>{ct.label}</button>)}
+</div>
+{(ctaType==="freebie"||ctaType==="audit")&&<div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"0.65rem"}}>
+<div><label style={{display:"block",fontFamily:"'DM Sans',sans-serif",fontSize:"0.66rem",color:C.mid,marginBottom:"0.3rem"}}>Keyword (ALL CAPS)</label><input value={ctaKeyword} onChange={e=>setCtaKeyword(e.target.value.toUpperCase())} placeholder="e.g. GUIDE" style={{width:"100%",padding:"0.55rem 0.75rem",border:"1.5px solid #E5E5E3",borderRadius:8,fontSize:"0.76rem",background:C.bg,fontFamily:"'DM Sans',sans-serif"}}/></div>
+{ctaType==="audit"&&<div><label style={{display:"block",fontFamily:"'DM Sans',sans-serif",fontSize:"0.66rem",color:C.mid,marginBottom:"0.3rem"}}>What to audit</label><input value={ctaAuditWhat} onChange={e=>setCtaAuditWhat(e.target.value)} placeholder="e.g. your bio" style={{width:"100%",padding:"0.55rem 0.75rem",border:"1.5px solid #E5E5E3",borderRadius:8,fontSize:"0.76rem",background:C.bg,fontFamily:"'DM Sans',sans-serif"}}/></div>}
+</div>}
+{ctaType==="conversation"&&<div><label style={{display:"block",fontFamily:"'DM Sans',sans-serif",fontSize:"0.66rem",color:C.mid,marginBottom:"0.3rem"}}>Your conversation starter</label><input value={ctaConvo} onChange={e=>setCtaConvo(e.target.value)} placeholder="e.g. Drop a GIF that describes how you feel about showing up online..." style={{width:"100%",padding:"0.55rem 0.75rem",border:"1.5px solid #E5E5E3",borderRadius:8,fontSize:"0.76rem",background:C.bg,fontFamily:"'DM Sans',sans-serif"}}/></div>}
+</div>
+<Btn onClick={generateDaily}>✦ Generate today's stories</Btn>
+{(dailyStories.personal||dailyStories.business)&&<div style={{marginTop:"1.5rem"}}><p style={{fontFamily:"'DM Sans',sans-serif",fontSize:"0.62rem",fontWeight:600,color:C.accent,letterSpacing:"0.12em",marginBottom:"1rem"}}>YOUR STORIES FOR {day.toUpperCase()}</p>
+<StorySlide type="personal" label="PERSONAL STORY" content={dailyStories.personal} onCopy={()=>navigator.clipboard?.writeText(dailyStories.personal)}/>
+{dailyStories.business&&<StorySlide type="business" label={`${(WEEKLY[day]?.type||"BUSINESS").toUpperCase()} STORY`} content={dailyStories.business} onCopy={()=>navigator.clipboard?.writeText(dailyStories.business)}/>}
+<div style={{display:"flex",gap:"0.5rem",marginTop:"0.5rem"}}><Btn small outline onClick={generateDaily}>↺ Regenerate</Btn><Btn small outline onClick={()=>navigator.clipboard?.writeText(dailyStories.personal+"\n\n---\n\n"+dailyStories.business)}>⎘ Copy both</Btn></div>
+</div>}
+</div>}
+{tab==="weekly"&&<div className="fade">
+<div style={{background:C.white,borderRadius:14,border:`1px solid ${C.border}`,padding:"1.25rem 1.5rem",marginBottom:"1.25rem"}}>
+<p style={{fontFamily:"'DM Sans',sans-serif",fontSize:"0.62rem",fontWeight:600,color:C.accent,letterSpacing:"0.12em",marginBottom:"0.85rem"}}>YOUR RECOMMENDED WEEKLY SCHEDULE</p>
+<div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"0.4rem"}}>
+{DAYS.slice(0,6).map(d=>{const p=WEEKLY[d];return <div key={d} style={{display:"flex",alignItems:"center",gap:"0.5rem",padding:"0.4rem 0.6rem",background:p.light,borderRadius:8}}><div style={{width:7,height:7,borderRadius:"50%",background:p.color,flexShrink:0}}/><span style={{fontFamily:"'DM Sans',sans-serif",fontSize:"0.68rem",fontWeight:500,color:p.color}}>{d}</span><span style={{fontFamily:"'DM Sans',sans-serif",fontSize:"0.65rem",color:C.mid}}>— {p.type}</span></div>;})}
+</div></div>
+<div style={{background:C.white,borderRadius:14,border:`1px solid ${C.border}`,padding:"1.25rem 1.5rem",marginBottom:"1.25rem"}}>
+<p style={{fontFamily:"'DM Sans',sans-serif",fontSize:"0.62rem",fontWeight:600,color:C.accent,letterSpacing:"0.12em",marginBottom:"0.6rem"}}>THIS WEEK'S CTA</p>
+<div style={{display:"flex",flexWrap:"wrap",gap:"0.4rem",marginBottom:"0.85rem"}}>
+{CTA_TYPES.map(ct=><button key={ct.id} onClick={()=>setCtaType(ct.id)} style={{padding:"0.35rem 0.75rem",borderRadius:20,border:`1.5px solid ${ctaType===ct.id?C.accent:C.border}`,background:ctaType===ct.id?C.accentLight:C.white,fontFamily:"'DM Sans',sans-serif",fontSize:"0.68rem",color:ctaType===ct.id?C.accent:C.mid,cursor:"pointer",fontWeight:ctaType===ct.id?600:400}}>{ct.icon} {ct.label}</button>)}
+</div>
+{(ctaType==="freebie"||ctaType==="audit")&&<input value={ctaKeyword} onChange={e=>setCtaKeyword(e.target.value.toUpperCase())} placeholder="Keyword e.g. GUIDE" style={{width:"100%",padding:"0.55rem 0.75rem",border:"1.5px solid #E5E5E3",borderRadius:8,fontFamily:"'DM Sans',sans-serif",fontSize:"0.76rem",background:C.bg}}/>}
+{ctaType==="conversation"&&<input value={ctaConvo} onChange={e=>setCtaConvo(e.target.value)} placeholder="Your conversation starter..." style={{width:"100%",padding:"0.55rem 0.75rem",border:"1.5px solid #E5E5E3",borderRadius:8,fontFamily:"'DM Sans',sans-serif",fontSize:"0.76rem",background:C.bg}}/>}
+</div>
+<div style={{display:"flex",gap:"0.6rem",marginBottom:"1.25rem"}}>
+<Btn onClick={generateFullWeek}>✦ Generate full week</Btn>
+<p style={{fontFamily:"'DM Sans',sans-serif",fontSize:"0.68rem",color:C.muted,alignSelf:"center"}}>or generate day by day below</p>
+</div>
+{DAYS.slice(0,6).map(d=><WeeklyCard key={d} day={d} plan={WEEKLY[d]} stories={weeklyStories[d]} onGenerate={generateWeeklyDay}/>)}
+</div>}
+</div></div>;}
+ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+</script>
+</body>
+</html>
